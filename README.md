@@ -199,9 +199,10 @@ Please note that the next step (testing the container) also runs a build, so thi
 2. To test the docker container to see if it works as expected, *test.sh*/*test.bat* will run the container on images provided in  ```test/``` folder, 
 and it will check the results (*nodules.json* produced by your algorithm) against ```test/expected_output.json```. 
 Please update your ```test/expected_output.json``` according to your algorithm result when it is run on the test data. 
-   ```python
-   . ./test.sh
+   ```bash
+   bash test.sh
    ```
+   If the build reports a Git LFS pointer, run `git lfs pull` in the clone to fetch both weight files before retrying. The Linux test prints and compares the JSON inside Docker.
     If the test runs successfully you will see the message **Tests successfully passed...** at the end of the output.
 
     Once you validated that the algorithm works as expected, you might want to simply run the algorithm on the test folder 

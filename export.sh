@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
 
-. ./build.sh
-
-docker save noduledetector | gzip -c > noduledetection.tar.gz
+bash "$(dirname -- "${BASH_SOURCE[0]}")/build.sh" &&
+    docker save noduledetector | gzip -c > noduledetection.tar.gz
