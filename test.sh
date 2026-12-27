@@ -1,30 +1,33 @@
 #!/usr/bin/env bash
 
-SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )"
+(
+    script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
+    bash "$script_dir/build.sh" || exit 1
 
-. ./build.sh
+    # Keep stale results from another run out of this comparison.
+    output=$(docker volume create) || exit 1
+    trap 'docker volume rm "$output" >/dev/null' EXIT
 
-docker volume create noduledetection-output
+    docker run --rm --memory=8g \
+        -v "$script_dir/test:/input:ro" \
+        -v "$output:/output" \
+        noduledetector || exit 1
 
-docker run --rm \
-        --memory=8g \
-        -v $SCRIPTPATH/test/:/input/ \
-        -v noduledetection-output:/output/ \
-        noduledetector
+    docker run --rm \
+        -v "$output:/output:ro" \
+        -v "$script_dir/test:/input:ro" \
+        python:3.7-slim python3 -c '
+import json
+import sys
 
-docker run --rm -v noduledetection-output:/output/ python:3.7-slim cat /output/nodules.json | python3 -m json.tool
+with open("/output/nodules.json") as f:
+    result = json.load(f)
+print(json.dumps(result, indent=4))
+with open("/input/expected_output.json") as f:
+    expected = json.load(f)
+if result != expected:
+    sys.exit("Expected output was not found...")
+' || exit 1
 
-docker run --rm \
-        -v noduledetection-output:/output/ \
-        -v $SCRIPTPATH/test/:/input/ \
-        python:3.7-slim python3 -c "import json, sys; f1 = json.load(open('/output/nodules.json')); f2 = json.load(open('/input/expected_output.json')); sys.exit(f1 != f2);"
-
-if [ $? -eq 0 ]; then
     echo "Tests successfully passed..."
-else
-    echo "Expected output was not found..."
-fi
-
-docker volume rm noduledetection-output
-
-
+)
